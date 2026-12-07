@@ -1,0 +1,23 @@
+{
+  "name": "galeria-para-seleccionar",
+  "version": "1.0.0",
+  "description": "Galería web editorial protegida para selección de fotografías con cronómetro y panel de administrador.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6"
+  }
+}

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f5f0" />
+    <title>Panel de Administrador — El Álbum Mágico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/client.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#admin-main">Ir al contenido principal</a>
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+    <!-- ==========================================
+         ADMIN LOGIN VIEW
+         ========================================== -->
+    <div id="admin-login-view" class="login-shell">
+      <header class="login-top">
+        <a href="/" class="brand-mark">
+          <span class="brand-monogram" aria-hidden="true">AM</span>
+          <span class="brand-name" id="admin-login-studio">El Álbum Mágico</span>
+        </a>
+        <a href="/" class="admin-subtle-link">Ir a vista cliente</a>
+      </header>
+
+      <main class="login-center">
+        <section class="login-card" aria-labelledby="admin-login-heading">
+          <div class="login-eyebrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <span>Área privada del estudio</span>
+          </div>
+          <h1 id="admin-login-heading" class="login-title">Panel de Administrador</h1>
+          <p class="login-subtitle">
+            Ingresa tu contraseña para crear galerías, configurar cronómetros y ver las fotografías seleccionadas por tus clientes.
+          </p>
+
+          <form id="admin-login-form" class="login-form" novalidate>
+            <div class="field">
+              <label for="admin-password-input">Contraseña de administrador</label>
+              <input
+                id="admin-password-input"
+                type="password"
+                class="input"
+                placeholder="Ingresa tu contraseña"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+
+            <div id="admin-login-error" class="login-error hidden" role="alert"></div>
+
+            <button id="admin-login-btn" type="submit" class="btn btn-primary login-submit">
+              Iniciar sesión
+            </button>
+          </form>
+        </section>
+      </main>
+
+      <footer class="login-footer">
+        <span>Acceso protegido con sesión cifrada</span>
+      </footer>
+    </div>
+
+    <!-- ==========================================
+         ADMIN DASHBOARD VIEW
+         ========================================== -->
+    <div id="admin-dashboard-view" class="admin-shell hidden">
+      <header class="admin-header">
+        <div class="admin-header-inner">
+          <div class="brand-mark">
+            <span class="brand-monogram" aria-hidden="true">AM</span>
+            <div>
+              <div class="brand-name" id="admin-studio-title">El Álbum Mágico</div>
+              <div class="field-hint">Panel de administración</div>
+            </div>
+          </div>
+
+          <div class="admin-header-actions">
+            <a href="/" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Portal cliente</a>
+            <button id="open-settings-btn" type="button" class="btn btn-outline btn-sm">Seguridad</button>
+            <button id="admin-logout-btn" type="button" class="btn btn-ghost btn-sm">Cerrar sesión</button>
+          </div>
+        </div>
+      </header>
+
+      <main id="admin-main" class="admin-main">
+        <!-- LIST VIEW -->
+        <section id="admin-list-section">
+          <div class="kpi-grid" aria-label="Resumen del estudio">
+            <div class="kpi-card">
+              <div class="kpi-label">Galerías</div>
+              <div class="kpi-value" id="kpi-total">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Activas ahora</div>
+              <div class="kpi-value" id="kpi-active">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Fotos elegidas</div>
+              <div class="kpi-value" id="kpi-selected">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Confirmadas</div>
+              <div class="kpi-value" id="kpi-confirmed">0</div>
+            </div>
+          </div>
+
+          <div class="section-bar">
+            <h1 class="section-title">Tus galerías</h1>
+            <button id="open-create-btn" type="button" class="btn btn-accent">
+              + Nueva galería
+            </button>
+          </div>
+
+          <div id="admin-gallery-list" class="gallery-list"></div>
+          <div id="admin-gallery-empty" class="empty-box hidden">
+            <p>Todavía no tienes galerías creadas.</p>
+            <button id="empty-create-btn" type="button" class="btn btn-primary">Crear primera galería</button>
+          </div>
+        </section>
+
+        <!-- GALLERY DETAIL VIEW -->
+        <section id="admin-detail-section" class="hidden">
+          <div class="detail-topbar">
+            <div class="detail-title-wrap">
+              <div>
+                <button id="back-to-list-btn" type="button" class="btn btn-ghost btn-sm">
+                  ← Volver a galerías
+                </button>
+              </div>
+              <h1 id="detail-title" class="section-title">Galería</h1>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span id="detail-status-pill" class="pill pill-active">Activa</span>
+                <span id="detail-confirmed-pill" class="pill pill-confirmed hidden">Confirmada</span>
+                <span class="mono-chip" id="detail-username-chip">usuario</span>
+                <span class="mono-chip" id="detail-timer-chip">--:--:--</span>
+              </div>
+            </div>
+
+            <div class="admin-header-actions">
+              <button id="detail-copy-invite-btn" type="button" class="btn btn-outline btn-sm">
+                Copiar acceso cliente
+              </button>
+              <button id="detail-refresh-btn" type="button" class="btn btn-outline btn-sm">
+                Actualizar
+              </button>
+            </div>
+          </div>
+
+          <div class="detail-tabs" role="tablist" aria-label="Secciones de la galería">
+            <button id="tab-selected" type="button" class="detail-tab" role="tab" aria-selected="true">
+              Selección del cliente (<span id="tab-selected-count">0</span>)
+            </button>
+            <button id="tab-all" type="button" class="detail-tab" role="tab" aria-selected="false">
+              Todas las fotos y Subir (<span id="tab-all-count">0</span>)
+            </button>
+            <button id="tab-settings" type="button" class="detail-tab" role="tab" aria-selected="false">
+              Cronómetro y Ajustes
+            </button>
+          </div>
+
+          <!-- TAB 1: CLIENT SELECTIONS -->
+          <div id="panel-selected" role="tabpanel" aria-labelledby="tab-selected">
+            <div class="selection-summary-card">
+              <div>
+                <strong id="sel-summary-title">0 fotografías seleccionadas</strong>
+                <div class="field-hint" id="sel-summary-pricing" style="color:var(--ink); font-weight:600; margin-top:2px;">Total estimado: S/ 0.00</div>
+                <div class="field-hint" id="sel-summary-meta">Sin actividad aún</div>
+              </div>
+              <div class="admin-header-actions">
+                <button id="unlock-selection-btn" type="button" class="btn btn-outline btn-sm hidden">
+                  Desbloquear selección
+                </button>
+                <button id="copy-filenames-btn" type="button" class="btn btn-primary btn-sm">
+                  Copiar nombres (Lightroom)
+                </button>
+                <a id="export-csv-link" href="#" class="btn btn-outline btn-sm">
+                  Exportar CSV
+                </a>
+              </div>
+            </div>
+
+            <div id="detail-client-note" class="client-note-box hidden">
+              <strong>Nota del cliente</strong>
+              <span id="detail-client-note-text"></span>
+            </div>
+
+            <div id="selected-photos-empty" class="empty-box hidden">
+              <p>El cliente aún no ha seleccionado ninguna fotografía en esta galería.</p>
+            </div>
+            <div id="selected-photos-grid" class="admin-photo-grid"></div>
+          </div>
+
+          <!-- TAB 2: ALL PHOTOS & UPLOAD -->
+          <div id="panel-all" class="hidden" role="tabpanel" aria-labelledby="tab-all">
+            <div id="upload-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Subir fotografías a esta galería">
+              <input id="photo-file-input" type="file" accept="image/*" multiple class="sr-only" />
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="margin:0 auto; color:var(--accent);" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <p class="dropzone-title">Arrastra tus fotografías aquí o toca para seleccionar</p>
+              <p class="dropzone-sub">JPG, PNG, WebP o AVIF · Se generarán automáticamente pruebas protegidas con marca de agua</p>
+              <div id="upload-progress" class="upload-progress hidden"></div>
+            </div>
+
+            <div id="all-photos-empty" class="empty-box hidden">
+              <p>Aún no has subido fotografías a esta galería.</p>
+            </div>
+            <div id="all-photos-grid" class="admin-photo-grid"></div>
+          </div>
+
+          <!-- TAB 3: TIMER & SETTINGS -->
+          <div id="panel-settings" class="hidden" role="tabpanel" aria-labelledby="tab-settings">
+            <div class="form-card">
+              <h2 style="margin:0 0 12px; font-family:var(--font-serif); font-size:1.45rem;">Acciones rápidas del cronómetro</h2>
+              <div class="preset-row" style="margin-bottom:22px;">
+                <button id="quick-activate-24h" type="button" class="btn btn-outline btn-sm">Activar ahora (24h)</button>
+                <button id="quick-extend-1h" type="button" class="btn btn-outline btn-sm">Extender +1 hora</button>
+                <button id="quick-extend-24h" type="button" class="btn btn-outline btn-sm">Extender +24 horas</button>
+                <button id="quick-expire-now" type="button" class="btn btn-danger btn-sm">Cerrar galería ahora</button>
+              </div>
+
+              <form id="edit-gallery-form" class="form-grid">
+                <div class="form-grid form-grid-2">
+                  <div class="field">
+                    <label for="edit-title">Título de la galería</label>
+                    <input id="edit-title" type="text" class="input" required />
+                  </div>
+                  <div class="field">
+                    <label for="edit-username">Usuario de acceso del cliente</label>
+                    <input id="edit-username" type="text" class="input" required />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="edit-description">Mensaje para el cliente</label>
+                  <textarea id="edit-description" class="textarea"></textarea>
+                </div>
+
+                <div class="form-grid form-grid-2">
+                  <div class="field">
+                    <label for="edit-starts-at">Hora de activación del cronómetro</label>
+                    <input id="edit-starts-at" type="datetime-local" class="input" required />
+                  </div>
+                  <div class="field">
+                    <label for="edit-ends-at">Hora de finalización del cronómetro</label>
+                    <input id="edit-ends-at" type="datetime-local" class="input" required />
+                  </div>
+                </div>
+
+                <div class="form-grid form-grid-2">
+                  <div class="field">
+                    <label for="edit-max-selections">Límite de selección (0 = ilimitado)</label>
+                    <input id="edit-max-selections" type="number" min="0" class="input" />
+                  </div>
+                  <div class="field">
+                    <label for="edit-watermark">Texto de marca de agua</label>
+                    <input id="edit-watermark" type="text" class="input" />
+                  </div>
+                </div>
+
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:8px;">
+                  <button id="delete-gallery-btn" type="button" class="btn btn-danger">
+                    Eliminar galería
+                  </button>
+                  <button id="save-gallery-btn" type="submit" class="btn btn-primary">
+                    Guardar cambios
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ==========================================
+         CREATE GALLERY MODAL
+         ========================================== -->
+    <div id="create-modal" class="admin-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+      <div class="admin-modal">
+        <div class="admin-modal-header">
+          <h2 id="create-modal-title" class="admin-modal-title">Nueva galería protegida</h2>
+          <button id="close-create-modal" type="button" class="btn btn-ghost btn-sm" aria-label="Cerrar">✕</button>
+        </div>
+
+        <form id="create-gallery-form" class="form-grid">
+          <div class="field">
+            <label for="create-title">Título de la sesión / cliente</label>
+            <input id="create-title" type="text" class="input" placeholder="Ej. Boda Camila & Diego" required />
+          </div>
+
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="create-username">Usuario de acceso del cliente</label>
+              <input id="create-username" type="text" class="input" placeholder="Ej. camila-diego" required />
+              <span class="field-hint">Sin espacios; el cliente lo usará para entrar.</span>
+            </div>
+            <div class="field">
+              <label for="create-max">Límite de fotos (0 = sin límite)</label>
+              <input id="create-max" type="number" min="0" value="0" class="input" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="create-description">Instrucciones para el cliente (opcional)</label>
+            <textarea id="create-description" class="textarea" placeholder="Selecciona tus fotos favoritas antes de que termine el cronómetro."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="create-starts-at">Hora de activación del cronómetro</label>
+            <input id="create-starts-at" type="datetime-local" class="input" required />
+            <span class="field-hint">El cronómetro arrancará exactamente a esta fecha y hora.</span>
+          </div>
+
+          <div class="field">
+            <label>Duración rápida del cronómetro</label>
+            <div class="preset-row" id="duration-presets">
+              <button type="button" class="preset-chip" data-mins="30">30 min</button>
+              <button type="button" class="preset-chip" data-mins="60">1 hora</button>
+              <button type="button" class="preset-chip" data-mins="120">2 horas</button>
+              <button type="button" class="preset-chip active" data-mins="1440">24 horas</button>
+              <button type="button" class="preset-chip" data-mins="2880">48 horas</button>
+              <button type="button" class="preset-chip" data-mins="10080">7 días</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="create-ends-at">Hora de finalización del cronómetro</label>
+            <input id="create-ends-at" type="datetime-local" class="input" required />
+          </div>
+
+          <div class="field">
+            <label for="create-watermark">Marca de agua (opcional)</label>
+            <input id="create-watermark" type="text" class="input" placeholder="Por defecto: Estudio · usuario" />
+          </div>
+
+          <div class="modal-actions">
+            <button id="cancel-create-btn" type="button" class="btn btn-outline">Cancelar</button>
+            <button id="submit-create-btn" type="submit" class="btn btn-accent">Crear galería</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         ADMIN SECURITY / SETTINGS MODAL
+         ========================================== -->
+    <div id="settings-modal" class="admin-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="admin-modal">
+        <div class="admin-modal-header">
+          <h2 id="settings-modal-title" class="admin-modal-title">Estudio y Seguridad</h2>
+          <button id="close-settings-modal" type="button" class="btn btn-ghost btn-sm" aria-label="Cerrar">✕</button>
+        </div>
+
+        <form id="settings-form" class="form-grid">
+          <div class="field">
+            <label for="settings-studio-name">Nombre del estudio</label>
+            <input id="settings-studio-name" type="text" class="input" required />
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;" />
+          <div class="field">
+            <label for="settings-current-pw">Contraseña actual (solo si deseas cambiarla)</label>
+            <input id="settings-current-pw" type="password" class="input" autocomplete="current-password" />
+          </div>
+          <div class="field">
+            <label for="settings-new-pw">Nueva contraseña (mínimo 6 caracteres)</label>
+            <input id="settings-new-pw" type="password" class="input" autocomplete="new-password" />
+          </div>
+          <div class="modal-actions">
+            <button id="cancel-settings-btn" type="button" class="btn btn-outline">Cancelar</button>
+            <button id="save-settings-btn" type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="/js/admin.js"></script>
+  </body>
+</html>

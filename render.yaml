@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: el-album-magico
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STUDIO_NAME
+        value: El Álbum Mágico
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SKIP_DEMO_SEED
+        value: "false"

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f8f5f0" />
+    <title>El Álbum Mágico — Galería Privada de Selección</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/client.css" />
+  </head>
+  <body class="client-body">
+    <a class="skip-link" href="#main-content">Ir al contenido principal</a>
+
+    <!-- Accessibility Live Region -->
+    <div id="aria-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+    <!-- Instant Pure-Black Anti-Screenshot Curtain -->
+    <div
+      id="blackout-shield"
+      class="blackout-shield"
+      role="alertdialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-labelledby="blackout-title"
+    >
+      <div class="blackout-inner">
+        <div class="blackout-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9.5 12l1.8 1.8L15 10" />
+          </svg>
+        </div>
+        <h2 id="blackout-title" class="blackout-title">Contenido protegido</h2>
+        <p id="blackout-reason" class="blackout-text">
+          Las capturas de pantalla y descargas están deshabilitadas en esta galería.
+        </p>
+        <button id="blackout-resume-btn" type="button" class="btn blackout-resume">
+          Continuar viendo la galería
+        </button>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         CLIENT LOGIN VIEW (SIN ENLACE ADMIN)
+         ========================================== -->
+    <div id="login-view" class="login-shell">
+      <header class="login-top">
+        <div class="brand-mark">
+          <span class="brand-monogram" aria-hidden="true">AM</span>
+          <span class="brand-name" id="login-studio-name">El Álbum Mágico</span>
+        </div>
+      </header>
+
+      <main id="main-content" class="login-center">
+        <section class="login-card" aria-labelledby="login-heading">
+          <div class="login-eyebrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span>Selección privada</span>
+          </div>
+          <h1 id="login-heading" class="login-title">Accede a tu galería</h1>
+          <p class="login-subtitle">
+            Ingresa el usuario proporcionado por tu fotógrafo para ver tus fotografías y elegir tus favoritas.
+          </p>
+
+          <form id="client-login-form" class="login-form" novalidate>
+            <div class="field">
+              <label for="client-username">Usuario de galería</label>
+              <input
+                id="client-username"
+                name="username"
+                type="text"
+                class="input"
+                placeholder="Ej. sofia-mateo"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+              />
+            </div>
+
+            <div id="login-error" class="login-error hidden" role="alert"></div>
+
+            <button id="login-submit-btn" type="submit" class="btn btn-primary login-submit">
+              Entrar a mi galería
+            </button>
+          </form>
+
+          <div class="login-note">
+            <div class="login-note-row">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span>Cada galería cuenta con un cronómetro activo de selección.</span>
+            </div>
+            <div class="login-note-row">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>Imágenes protegidas por derechos de autor y sistema anti-captura.</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="login-footer">
+        <span>El Álbum Mágico · Selección fotográfica privada</span>
+      </footer>
+    </div>
+
+    <!-- ==========================================
+         PROTECTED CLIENT GALLERY VIEW
+         ========================================== -->
+    <div id="gallery-view" class="gallery-shell hidden">
+      <header class="gallery-header">
+        <div class="gallery-header-inner">
+          <div class="gallery-brand-group">
+            <div class="gallery-studio-label" id="gallery-studio-label">El Álbum Mágico</div>
+            <h1 class="gallery-heading" id="gallery-title">Cargando galería...</h1>
+          </div>
+
+          <div class="header-controls">
+            <div id="header-timer" class="timer-badge" aria-label="Tiempo restante">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span class="timer-label" id="header-timer-label">Restante</span>
+              <span class="timer-value" id="header-timer-value">--:--:--</span>
+            </div>
+
+            <button id="client-logout-btn" type="button" class="btn btn-outline btn-sm" aria-label="Salir de la galería">
+              Salir
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="gallery-main" id="gallery-main">
+        <!-- SCHEDULED STATE -->
+        <section id="scheduled-state" class="state-card hidden" aria-labelledby="scheduled-title">
+          <div class="state-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </div>
+          <h2 id="scheduled-title" class="state-title">Tu galería se activará pronto</h2>
+          <p class="state-text" id="scheduled-message">
+            El cronómetro comenzará automáticamente a la hora programada por El Álbum Mágico.
+          </p>
+          <div class="countdown-big" aria-label="Cuenta regresiva hasta la apertura">
+            <div class="countdown-unit">
+              <span class="countdown-num" id="sched-days">00</span>
+              <span class="countdown-lbl">Días</span>
+            </div>
+            <div class="countdown-unit">
+              <span class="countdown-num" id="sched-hours">00</span>
+              <span class="countdown-lbl">Horas</span>
+            </div>
+            <div class="countdown-unit">
+              <span class="countdown-num" id="sched-mins">00</span>
+              <span class="countdown-lbl">Min</span>
+            </div>
+            <div class="countdown-unit">
+              <span class="countdown-num" id="sched-secs">00</span>
+              <span class="countdown-lbl">Seg</span>
+            </div>
+          </div>
+          <p class="field-hint" id="scheduled-date-label"></p>
+        </section>
+
+        <!-- EXPIRED STATE -->
+        <section id="expired-state" class="state-card hidden" aria-labelledby="expired-title">
+          <div class="state-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+          </div>
+          <h2 id="expired-title" class="state-title">El tiempo de selección ha finalizado</h2>
+          <p class="state-text" id="expired-summary">
+            Gracias por revisar tu galería. Si necesitas una extensión, comunícate con El Álbum Mágico.
+          </p>
+          <p class="field-hint" id="expired-date-label"></p>
+        </section>
+
+        <!-- LOCKED PURCHASE SUMMARY & 30-MIN YAPE/PLIN PAYMENT STATE -->
+        <section id="payment-state" class="payment-shell hidden" aria-labelledby="payment-heading">
+          <div id="payment-timer-card" class="payment-timer-card">
+            <div class="payment-timer-eyebrow" id="payment-timer-eyebrow">
+              Tiempo restante para realizar tu pago
+            </div>
+            <div class="payment-timer-clock" id="payment-timer-clock">30:00</div>
+            <p class="payment-timer-sub" id="payment-timer-sub">
+              Tienes 30 minutos desde el envío de tu selección. Este cronómetro corre de forma continua aunque cierres la página.
+            </p>
+          </div>
+
+          <div class="payment-card">
+            <h2 id="payment-heading" class="payment-card-title">Resumen de tu compra</h2>
+            <p class="field-hint" style="margin:0 0 12px;">
+              Tu selección ha sido enviada y bloqueada definitivamente (ya no puede modificarse).
+            </p>
+
+            <div class="confirm-summary-box" id="payment-breakdown"></div>
+
+            <div id="payment-benefit-pill" class="benefit-highlight hidden"></div>
+
+            <div style="margin-top:16px;">
+              <div class="field-hint" style="font-weight:600; color:var(--ink-secondary);">
+                Fotografías seleccionadas:
+              </div>
+              <div id="payment-selected-chips" class="selected-chips-wrap"></div>
+            </div>
+
+            <div id="payment-note-display" class="field-hint hidden" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="payment-card">
+            <h2 class="payment-card-title">Realiza tu pago por Yape o Plin</h2>
+            <div class="yape-plin-box">
+              <div class="yape-badges">
+                <span class="yape-badge">YAPE</span>
+                <span class="plin-badge">PLIN</span>
+              </div>
+
+              <div class="yape-row">
+                <div>
+                  <div class="yape-label">Número Yape / Plin</div>
+                  <div class="yape-phone" id="yape-phone-display">928 630 582</div>
+                </div>
+                <button id="copy-yape-phone-btn" type="button" class="btn yape-copy-btn">
+                  Copiar número
+                </button>
+              </div>
+
+              <div class="yape-row">
+                <div>
+                  <div class="yape-label">A nombre de</div>
+                  <div class="yape-value" id="yape-holder-display">Jonathan Ezequiel Encina</div>
+                </div>
+              </div>
+
+              <div class="yape-row">
+                <div>
+                  <div class="yape-label">Monto exacto a pagar</div>
+                  <div class="yape-phone" id="yape-amount-display">S/ 0.00</div>
+                </div>
+                <button id="copy-yape-amount-btn" type="button" class="btn yape-copy-btn">
+                  Copiar monto
+                </button>
+              </div>
+            </div>
+            <p class="field-hint" style="margin:14px 0 0;">
+              Una vez realizado el pago por Yape o Plin, envía tu comprobante a El Álbum Mágico para procesar tu pedido.
+            </p>
+          </div>
+        </section>
+
+        <!-- ACTIVE GALLERY STATE -->
+        <section id="active-state" class="hidden" aria-label="Fotografías de la galería">
+          <div class="gallery-intro">
+            <p class="gallery-desc" id="gallery-description"></p>
+            <div class="protection-strip" role="note">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>Protegida · Sin zoom, descarga ni capturas</span>
+            </div>
+          </div>
+
+          <!-- PROMOTIONAL PRICING & UPSELL BANNER -->
+          <section class="promo-banner" aria-label="Precios y descuentos por cantidad">
+            <div class="promo-top">
+              <span class="promo-price-pill">S/ 25 por foto</span>
+              <span id="promo-motivation" class="promo-motivation">
+                Elige 7 o más fotos y obtén 10% de descuento + impresas y digitales
+              </span>
+            </div>
+
+            <div class="promo-tiers">
+              <div class="promo-tier" id="tier-7">
+                <div class="promo-tier-left">
+                  <span class="promo-tier-qty">7 a 11 fotos</span>
+                  <span class="promo-tier-perk">Impresas + digitales</span>
+                </div>
+                <span class="promo-tier-badge">10% OFF</span>
+              </div>
+
+              <div class="promo-tier" id="tier-12">
+                <div class="promo-tier-left">
+                  <span class="promo-tier-qty">12 a 17 fotos</span>
+                  <span class="promo-tier-perk">Impresas + digitales</span>
+                </div>
+                <span class="promo-tier-badge">20% OFF</span>
+              </div>
+
+              <div class="promo-tier" id="tier-18">
+                <div class="promo-tier-left">
+                  <span class="promo-tier-qty">18 o más fotos</span>
+                  <span class="promo-tier-perk">Impresas + digitales</span>
+                </div>
+                <span class="promo-tier-badge">30% OFF</span>
+              </div>
+            </div>
+
+            <div class="promo-progress-track" aria-hidden="true">
+              <div id="promo-progress-fill" class="promo-progress-fill"></div>
+            </div>
+          </section>
+
+          <div class="gallery-toolbar">
+            <div class="filter-tabs" role="group" aria-label="Filtrar fotografías">
+              <button id="filter-all-btn" type="button" class="filter-tab" aria-pressed="true">
+                Todas (<span id="count-all">0</span>)
+              </button>
+              <button id="filter-selected-btn" type="button" class="filter-tab" aria-pressed="false">
+                Seleccionadas (<span id="count-selected-tab">0</span>)
+              </button>
+            </div>
+
+            <div class="view-toggle">
+              <button
+                id="toggle-cols-btn"
+                type="button"
+                class="btn btn-outline btn-sm"
+                aria-pressed="false"
+                aria-label="Cambiar tamaño de vista en móvil"
+              >
+                Vista amplia
+              </button>
+            </div>
+          </div>
+
+          <div id="empty-filter-state" class="state-card hidden">
+            <h2 class="state-title">Aún no has seleccionado fotos</h2>
+            <p class="state-text">
+              Toca el botón de corazón en las fotografías que más te gusten. ¡A partir de 7 fotos obtienes descuento e impresas + digitales!
+            </p>
+            <button id="show-all-btn" type="button" class="btn btn-primary">Ver todas las fotografías</button>
+          </div>
+
+          <div id="photo-grid" class="photo-grid" role="list"></div>
+        </section>
+      </main>
+
+      <!-- STICKY BOTTOM SELECTION & LIVE PRICING DOCK -->
+      <aside id="selection-dock" class="selection-dock hidden" aria-label="Resumen y precio en vivo">
+        <div class="selection-dock-inner">
+          <div class="dock-counter">
+            <div class="dock-price-row">
+              <span class="dock-total-price" id="dock-total-price">S/ 0.00</span>
+              <span class="dock-old-price hidden" id="dock-old-price"></span>
+              <span class="dock-discount-chip hidden" id="dock-discount-chip"></span>
+            </div>
+            <span class="dock-count-sub" id="dock-count-main">0 fotos · S/ 25 c/u</span>
+            <span class="dock-upsell" id="dock-upsell">¡Elige 7+ para 10% OFF + impresas y digitales!</span>
+          </div>
+          <button id="open-confirm-btn" type="button" class="btn btn-accent">
+            Enviar selección
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ==========================================
+         WELCOME & LEGAL NOTICE MODAL (CON BOTÓN X)
+         ========================================== -->
+    <div
+      id="welcome-modal"
+      class="modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="welcome-modal-title"
+    >
+      <div class="welcome-modal-panel">
+        <button id="welcome-close-x" type="button" class="modal-close-x" aria-label="Cerrar aviso">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+
+        <div class="welcome-eyebrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>Aviso importante · El Álbum Mágico</span>
+        </div>
+
+        <h2 id="welcome-modal-title" class="welcome-title">Antes de ver tus fotografías</h2>
+
+        <div class="notice-list">
+          <div class="notice-item">
+            <div class="notice-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+            </div>
+            <div>
+              <strong>Sobre la foto gratuita:</strong> La foto gratis <strong>no se encuentra en esta galería</strong>. Esa foto es otra aparte y corresponde a una fotografía básica sin temática completa.
+            </div>
+          </div>
+
+          <div class="notice-item notice-danger">
+            <div class="notice-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            </div>
+            <div>
+              <strong>Prohibido tomar capturas de pantalla o usar las fotos sin comprarlas:</strong> Todo el contenido de esta galería está protegido por la <strong>Ley sobre el Derecho de Autor del Perú (Decreto Legislativo N.° 822)</strong> y los delitos contra los derechos de autor del <strong>Código Penal del Perú (Artículos 216° al 221°)</strong>. Su reproducción, difusión o uso sin compra conlleva <strong>riesgos de acciones civiles y penales</strong>.
+            </div>
+          </div>
+
+          <div class="notice-item">
+            <div class="notice-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+            </div>
+            <div>
+              <strong>Seguimiento oculto por código:</strong> Las fotos no compradas tienen un <strong>seguimiento oculto por código</strong> que investiga automáticamente si se comparten o utilizan a través de la red de internet.
+            </div>
+          </div>
+        </div>
+
+        <button id="welcome-accept-btn" type="button" class="btn btn-primary" style="width:100%;">
+          Entendido, ingresar a la galería
+        </button>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         NON-ZOOMABLE PREVIEW LIGHTBOX
+         ========================================== -->
+    <div
+      id="lightbox"
+      class="lightbox hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-label"
+    >
+      <div class="lightbox-top">
+        <div>
+          <div id="lightbox-label" class="lightbox-meta">Foto 01</div>
+          <div class="lightbox-sub">Vista previa protegida · Sin zoom ni descarga</div>
+        </div>
+        <button id="lightbox-close-btn" type="button" class="lightbox-close" aria-label="Cerrar vista previa">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="lightbox-stage">
+        <button id="lightbox-prev-btn" type="button" class="lightbox-nav prev" aria-label="Foto anterior">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+
+        <div class="lightbox-canvas-wrap">
+          <canvas id="lightbox-canvas" class="lightbox-canvas protected-canvas"></canvas>
+          <div class="photo-shield" aria-hidden="true"></div>
+        </div>
+
+        <button id="lightbox-next-btn" type="button" class="lightbox-nav next" aria-label="Foto siguiente">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="lightbox-bottom">
+        <div class="lightbox-checkout-bar">
+          <div id="lightbox-upsell-bar" class="lightbox-upsell-bar" role="status">
+            <span id="lightbox-upsell-text">¡Elige 7 o más fotos para 10% OFF + impresas y digitales!</span>
+            <div class="lightbox-progress-track" aria-hidden="true">
+              <div id="lightbox-progress-fill" class="lightbox-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="lightbox-action-row">
+            <div class="lightbox-price-box" id="lightbox-price-box">
+              <div class="lightbox-price-line">
+                <span class="lightbox-total-price" id="lightbox-total-price">S/ 0.00</span>
+                <span class="lightbox-old-price hidden" id="lightbox-old-price"></span>
+                <span class="lightbox-discount-chip hidden" id="lightbox-discount-chip"></span>
+              </div>
+              <div class="lightbox-count-sub" id="lightbox-count-sub">0 fotos seleccionadas · S/ 25 c/u</div>
+            </div>
+
+            <button id="lightbox-select-btn" type="button" class="btn lightbox-heart-btn" aria-pressed="false">
+              <svg id="lightbox-heart-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+              <span id="lightbox-select-text">Me encanta</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         CONFIRM & LOCK SELECTION MODAL
+         ========================================== -->
+    <div
+      id="confirm-modal"
+      class="modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-modal-title"
+    >
+      <div class="modal-panel">
+        <h2 id="confirm-modal-title" class="modal-title">¿Enviar tu selección?</h2>
+
+        <div id="confirm-summary-box" class="confirm-summary-box"></div>
+
+        <div class="lock-warning-box" role="note">
+          Importante: una vez enviada tu selección ya no podrás cambiarla, y tendrás 30 minutos para realizar tu pago por Yape o Plin.
+        </div>
+
+        <form id="confirm-form">
+          <div class="field">
+            <label for="client-note-input">Comentario opcional para El Álbum Mágico</label>
+            <textarea
+              id="client-note-input"
+              class="textarea"
+              placeholder="Ej. Alguna indicación especial sobre tu pedido..."
+              maxlength="1000"
+            ></textarea>
+          </div>
+          <div class="modal-actions">
+            <button id="confirm-cancel-btn" type="button" class="btn btn-outline">Seguir eligiendo</button>
+            <button id="confirm-submit-btn" type="submit" class="btn btn-accent">Enviar selección ahora</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="/js/client.js"></script>
+  </body>
+</html>
