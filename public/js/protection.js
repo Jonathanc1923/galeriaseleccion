@@ -6,10 +6,40 @@ let protectionEnabled = false;
 let blackoutActive = false;
 let revealUiTimer = null;
 let lastTapTime = 0;
+let lastViewportWidth = window.innerWidth;
+const forceHideCallbacks = new Set();
 
-function triggerBlackout(reason = 'Se detectó un intento de captura o cambio de ventana.', holdPureBlackMs = 600) {
+export function isTouchDevice() {
+  return (
+    (typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(pointer: coarse)').matches) ||
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)
+  );
+}
+
+export function onSecurityVeil(callback) {
+  forceHideCallbacks.add(callback);
+  return () => forceHideCallbacks.delete(callback);
+}
+
+function notifyForceHide() {
+  for (const cb of forceHideCallbacks) {
+    try {
+      cb();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export function triggerBlackout(
+  reason = 'Se detectó un intento de captura o cambio de ventana.',
+  holdPureBlackMs = 700
+) {
   if (!protectionEnabled || !blackoutEl) return;
 
+  notifyForceHide();
   blackoutActive = true;
   document.body.classList.add('is-blackout');
   blackoutEl.classList.add('active', 'pure-black');
@@ -19,7 +49,6 @@ function triggerBlackout(reason = 'Se detectó un intento de captura o cambio de
     blackoutReasonEl.textContent = reason;
   }
 
-  // Clear any text selection immediately
   try {
     window.getSelection()?.removeAllRanges();
   } catch {
@@ -27,7 +56,6 @@ function triggerBlackout(reason = 'Se detectó un intento de captura o cambio de
   }
 
   clearTimeout(revealUiTimer);
-  // Keep 100% pure black while blurred/hidden; only show the resume UI once the tab is focused again
   if (!document.hidden && document.hasFocus()) {
     revealUiTimer = setTimeout(() => {
       if (blackoutActive && !document.hidden && document.hasFocus()) {
@@ -44,7 +72,7 @@ function showResumePromptWhenFocused() {
     if (blackoutActive && !document.hidden && document.hasFocus()) {
       blackoutEl.classList.remove('pure-black');
     }
-  }, 450);
+  }, 500);
 }
 
 function dismissBlackout() {
@@ -63,6 +91,17 @@ function isEditableTarget(target) {
     target.tagName === 'TEXTAREA' ||
     target.isContentEditable
   );
+}
+
+function hasPalmTouch(touches) {
+  if (!touches) return false;
+  for (let i = 0; i < touches.length; i += 1) {
+    const t = touches[i];
+    if ((t.radiusX && t.radiusX > 55) || (t.radiusY && t.radiusY > 55)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function onContextMenu(e) {
@@ -93,7 +132,6 @@ function onCopyCut(e) {
 
 function onWheel(e) {
   if (!protectionEnabled) return;
-  // Block Ctrl/Cmd + wheel zoom
   if (e.ctrlKey || e.metaKey) {
     e.preventDefault();
   }
@@ -101,23 +139,57 @@ function onWheel(e) {
 
 function onTouchStart(e) {
   if (!protectionEnabled) return;
-  // Block pinch-to-zoom (2+ fingers)
-  if (e.touches && e.touches.length > 1) {
+  if (!e.touches) return;
+
+  // 3+ fingers (Xiaomi/Motorola/Oppo/Realme/OnePlus 3-finger screenshot) or palm-swipe (Samsung/Huawei)
+  if (e.touches.length >= 3 || hasPalmTouch(e.touches)) {
     e.preventDefault();
+    triggerBlackout(
+      'Se detectó un gesto de captura de pantalla en el celular. El contenido se bloqueó en negro.',
+      1200
+    );
+    return;
+  }
+
+  // Block 2-finger pinch-to-zoom & hide lightbox photo immediately
+  if (e.touches.length >= 2) {
+    e.preventDefault();
+    notifyForceHide();
   }
 }
 
 function onTouchMove(e) {
   if (!protectionEnabled) return;
-  if (e.touches && e.touches.length > 1) {
+  if (!e.touches) return;
+
+  if (e.touches.length >= 3 || hasPalmTouch(e.touches)) {
     e.preventDefault();
+    triggerBlackout(
+      'Se detectó un gesto de captura de pantalla en el celular. El contenido se bloqueó en negro.',
+      1200
+    );
+    return;
   }
+
+  if (e.touches.length >= 2) {
+    e.preventDefault();
+    notifyForceHide();
+  }
+}
+
+function onTouchCancel() {
+  if (!protectionEnabled) return;
+  // Hardware screenshot combos / notification shade / gesture interception often cancel active touches
+  notifyForceHide();
+  triggerBlackout(
+    'Se interrumpió la pantalla por una acción del sistema o intento de captura.',
+    900
+  );
 }
 
 function onTouchEnd(e) {
   if (!protectionEnabled) return;
   if (isEditableTarget(e.target)) return;
-  // Prevent double-tap zoom on photo areas
   const target = e.target;
   const inPhotoArea =
     target instanceof HTMLElement &&
@@ -134,6 +206,22 @@ function onTouchEnd(e) {
 function onGesture(e) {
   if (!protectionEnabled) return;
   e.preventDefault();
+  notifyForceHide();
+}
+
+function onVisualViewportChange() {
+  if (!protectionEnabled || !window.visualViewport) return;
+  // Block accidental zoom scale > 1.02 or split-screen width change on mobile
+  if (window.visualViewport.scale && window.visualViewport.scale > 1.03) {
+    notifyForceHide();
+    triggerBlackout('El zoom está deshabilitado en esta galería protegida.', 700);
+    return;
+  }
+  const currentW = Math.round(window.visualViewport.width);
+  if (Math.abs(currentW - lastViewportWidth) > 90 && !isEditableTarget(document.activeElement)) {
+    lastViewportWidth = currentW;
+    notifyForceHide();
+  }
 }
 
 function onKeyDown(e) {
@@ -143,7 +231,6 @@ function onKeyDown(e) {
   const code = e.code || '';
   const mod = e.ctrlKey || e.metaKey;
 
-  // Block Zoom shortcuts
   if (
     mod &&
     (key === '+' ||
@@ -162,7 +249,6 @@ function onKeyDown(e) {
     return;
   }
 
-  // Detect PrintScreen
   if (key === 'printscreen' || code === 'PrintScreen' || e.keyCode === 44) {
     e.preventDefault();
     triggerBlackout('Las capturas de pantalla están deshabilitadas en esta galería.', 900);
@@ -172,7 +258,6 @@ function onKeyDown(e) {
     return;
   }
 
-  // Detect OS Screenshot Shortcuts (Win+Shift+S, Cmd+Shift+3/4/5)
   if (
     (e.metaKey && e.shiftKey && ['3', '4', '5', '6', 's'].includes(key)) ||
     (e.ctrlKey && e.shiftKey && key === 's')
@@ -182,14 +267,12 @@ function onKeyDown(e) {
     return;
   }
 
-  // Detect Print (Ctrl/Cmd + P) & Save (Ctrl/Cmd + S)
   if (mod && (key === 'p' || key === 's')) {
     e.preventDefault();
     triggerBlackout('La descarga e impresión de fotografías no están permitidas.', 700);
     return;
   }
 
-  // Detect DevTools & View Source
   if (
     key === 'f12' ||
     (mod && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
@@ -213,14 +296,13 @@ function onKeyUp(e) {
 
 function onWindowBlur() {
   if (!protectionEnabled) return;
-  // Immediate pure-black curtain whenever focus leaves the gallery (e.g., Snipping Tool, screenshot overlay, app switch)
-  triggerBlackout('Galería protegida al cambiar de ventana o herramienta de captura.', 500);
+  triggerBlackout('Galería protegida al cambiar de ventana o herramienta de captura.', 550);
 }
 
 function onVisibilityChange() {
   if (!protectionEnabled) return;
   if (document.hidden) {
-    triggerBlackout('Galería oculta por seguridad al salir de la pestaña.', 500);
+    triggerBlackout('Galería oculta por seguridad al salir de la pestaña.', 550);
   } else {
     showResumePromptWhenFocused();
   }
@@ -236,13 +318,14 @@ function onBeforePrint() {
   triggerBlackout('La impresión no está permitida en esta galería.', 800);
 }
 
-// Intercept tab screen-capture API if invoked
 if (navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function') {
   const originalGetDisplayMedia = navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);
   navigator.mediaDevices.getDisplayMedia = (...args) => {
     if (protectionEnabled) {
       triggerBlackout('La grabación o captura de pantalla está bloqueada.', 1000);
-      return Promise.reject(new DOMException('Screen capture blocked by gallery protection.', 'NotAllowedError'));
+      return Promise.reject(
+        new DOMException('Screen capture blocked by gallery protection.', 'NotAllowedError')
+      );
     }
     return originalGetDisplayMedia(...args);
   };
@@ -265,6 +348,7 @@ function bindListeners() {
   document.addEventListener('touchstart', onTouchStart, { passive: false, capture: true });
   document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
   document.addEventListener('touchend', onTouchEnd, { passive: false, capture: true });
+  document.addEventListener('touchcancel', onTouchCancel, { capture: true });
   document.addEventListener('gesturestart', onGesture, { passive: false });
   document.addEventListener('gesturechange', onGesture, { passive: false });
   document.addEventListener('gestureend', onGesture, { passive: false });
@@ -273,6 +357,11 @@ function bindListeners() {
   window.addEventListener('pagehide', onWindowBlur);
   window.addEventListener('beforeprint', onBeforePrint);
   document.addEventListener('visibilitychange', onVisibilityChange);
+  document.addEventListener('freeze', onWindowBlur);
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', onVisualViewportChange);
+  }
 
   if (blackoutResumeBtn) {
     blackoutResumeBtn.addEventListener('click', dismissBlackout);
@@ -282,6 +371,7 @@ function bindListeners() {
 export function enableGalleryProtection() {
   bindListeners();
   protectionEnabled = true;
+  lastViewportWidth = window.innerWidth;
   document.body.classList.add('gallery-protected');
   dismissBlackout();
 }
@@ -292,14 +382,18 @@ export function disableGalleryProtection() {
   dismissBlackout();
 }
 
-// Memory-only image bitmap cache (cleared on logout/expiry)
 const imageBlobCache = new Map();
 
 export function clearProtectedCache() {
   imageBlobCache.clear();
 }
 
-export async function drawProtectedPhoto(canvas, photoUrl, watermarkLabel = '') {
+export async function drawProtectedPhoto(
+  canvas,
+  photoUrl,
+  watermarkLabel = '',
+  trackingCode = ''
+) {
   if (!canvas) return;
   let blob = imageBlobCache.get(photoUrl);
   if (!blob) {
@@ -347,29 +441,46 @@ export async function drawProtectedPhoto(canvas, photoUrl, watermarkLabel = '') 
     ctx.clearRect(0, 0, imgW, imgH);
     ctx.drawImage(bitmap || fallbackImg, 0, 0, imgW, imgH);
 
-    // Subtle dynamic diagonal client watermark painted directly onto canvas pixels
+    // Reinforced dynamic diagonal watermark + forensic code painted onto canvas pixels
     if (watermarkLabel) {
       ctx.save();
-      const fontSize = Math.max(13, Math.round(Math.min(imgW, imgH) * 0.026));
-      ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
-      ctx.lineWidth = 1;
+      const fontSize = Math.max(14, Math.round(Math.min(imgW, imgH) * 0.032));
+      ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.24)';
+      ctx.lineWidth = 1.2;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
       ctx.translate(imgW / 2, imgH / 2);
       ctx.rotate((-26 * Math.PI) / 180);
 
-      const text = watermarkLabel.toUpperCase();
-      const stepX = Math.max(240, fontSize * 14);
-      const stepY = Math.max(150, fontSize * 8);
+      const text = `${watermarkLabel.toUpperCase()} · NO COMPRADA`;
+      const stepX = Math.max(210, fontSize * 12);
+      const stepY = Math.max(115, fontSize * 5.2);
       for (let y = -imgH; y <= imgH; y += stepY) {
         for (let x = -imgW; x <= imgW; x += stepX) {
           ctx.strokeText(text, x, y);
           ctx.fillText(text, x, y);
         }
       }
+      ctx.restore();
+    }
+
+    // Discreet forensic tracking code stamp in opposite corners
+    if (trackingCode) {
+      ctx.save();
+      const stampSize = Math.max(11, Math.round(Math.min(imgW, imgH) * 0.02));
+      ctx.font = `600 ${stampSize}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.lineWidth = 1;
+      const codeStr = `ID:${trackingCode}`;
+      ctx.strokeText(codeStr, 14, imgH - 14);
+      ctx.fillText(codeStr, 14, imgH - 14);
+      ctx.textAlign = 'right';
+      ctx.strokeText(codeStr, imgW - 14, stampSize + 10);
+      ctx.fillText(codeStr, imgW - 14, stampSize + 10);
       ctx.restore();
     }
   } finally {

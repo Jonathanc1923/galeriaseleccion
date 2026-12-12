@@ -3,6 +3,8 @@ import {
   disableGalleryProtection,
   drawProtectedPhoto,
   clearProtectedCache,
+  isTouchDevice,
+  onSecurityVeil,
 } from './protection.js';
 import {
   createGalleryTimer,
@@ -172,7 +174,9 @@ const els = {
 
   lightbox: document.getElementById('lightbox'),
   lightboxLabel: document.getElementById('lightbox-label'),
+  lightboxCanvasWrap: document.getElementById('lightbox-canvas-wrap'),
   lightboxCanvas: document.getElementById('lightbox-canvas'),
+  lightboxHoldVeil: document.getElementById('lightbox-hold-veil'),
   lightboxCloseBtn: document.getElementById('lightbox-close-btn'),
   lightboxPrevBtn: document.getElementById('lightbox-prev-btn'),
   lightboxNextBtn: document.getElementById('lightbox-next-btn'),
@@ -368,7 +372,13 @@ function renderPhotoGrid() {
         const photoId = card.dataset.photoId;
         if (!canvas || !photoId) continue;
 
-        drawProtectedPhoto(canvas, `/api/client/photos/${photoId}/proof`, watermarkLabel)
+        const trackingCode = `${g.username.slice(0, 8).toUpperCase()}-${photoId.slice(-4).toUpperCase()}`;
+        drawProtectedPhoto(
+          canvas,
+          `/api/client/photos/${photoId}/proof`,
+          watermarkLabel,
+          trackingCode
+        )
           .then(() => skeleton?.remove())
           .catch(() => skeleton?.remove());
       }
@@ -776,6 +786,21 @@ function updateLightboxSelectionButton(animate = false) {
   }
 }
 
+function veilLightboxPhoto() {
+  if (!isTouchDevice() || !els.lightboxCanvasWrap || !els.lightboxHoldVeil) return;
+  els.lightboxCanvasWrap.classList.add('is-veiled');
+  els.lightboxHoldVeil.classList.remove('hidden');
+}
+
+function unveilLightboxPhoto() {
+  if (!els.lightboxCanvasWrap) return;
+  els.lightboxCanvasWrap.classList.remove('is-veiled');
+}
+
+onSecurityVeil(() => {
+  veilLightboxPhoto();
+});
+
 async function openLightbox(index) {
   if (!state.gallery || state.gallery.status !== 'active' || state.gallery.isLocked) return;
   if (index < 0 || index >= state.visibleList.length) return;
@@ -789,11 +814,21 @@ async function openLightbox(index) {
   els.lightboxNextBtn.disabled = index === state.visibleList.length - 1;
   updateLightboxSelectionButton();
 
+  // On mobile/touch devices, keep the enlarged photo veiled in pure black until held with 1 finger
+  if (isTouchDevice()) {
+    veilLightboxPhoto();
+  } else if (els.lightboxCanvasWrap && els.lightboxHoldVeil) {
+    els.lightboxCanvasWrap.classList.remove('is-veiled');
+    els.lightboxHoldVeil.classList.add('hidden');
+  }
+
+  const trackingCode = `${state.gallery.username.slice(0, 8).toUpperCase()}-${photo.id.slice(-4).toUpperCase()}`;
   try {
     await drawProtectedPhoto(
       els.lightboxCanvas,
       `/api/client/photos/${photo.id}/proof`,
-      state.gallery.watermarkText || state.gallery.username
+      state.gallery.watermarkText || state.gallery.username,
+      trackingCode
     );
   } catch {
     showToast('No se pudo cargar la vista previa.', 'error');
@@ -804,18 +839,61 @@ function closeLightbox() {
   state.lightboxIndex = -1;
   state.lightboxPhotoId = null;
   els.lightbox.classList.add('hidden');
+  if (els.lightboxCanvasWrap) {
+    els.lightboxCanvasWrap.classList.remove('is-veiled');
+  }
   const ctx = els.lightboxCanvas?.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, els.lightboxCanvas.width, els.lightboxCanvas.height);
   }
 }
 
+// Mobile Hold-to-Reveal + Swipe Left/Right inside Lightbox
 let touchStartX = 0;
 let touchStartY = 0;
+
+if (els.lightboxCanvasWrap) {
+  els.lightboxCanvasWrap.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!isTouchDevice() || state.lightboxIndex < 0) return;
+      if (e.touches.length === 1) {
+        unveilLightboxPhoto();
+      } else {
+        veilLightboxPhoto();
+      }
+    },
+    { passive: true }
+  );
+
+  els.lightboxCanvasWrap.addEventListener(
+    'touchend',
+    (e) => {
+      if (!isTouchDevice()) return;
+      if (e.touches.length === 0) {
+        veilLightboxPhoto();
+      }
+    },
+    { passive: true }
+  );
+
+  els.lightboxCanvasWrap.addEventListener(
+    'touchcancel',
+    () => {
+      if (!isTouchDevice()) return;
+      veilLightboxPhoto();
+    },
+    { passive: true }
+  );
+}
+
 els.lightbox.addEventListener(
   'touchstart',
   (e) => {
-    if (e.touches.length !== 1) return;
+    if (e.touches.length !== 1) {
+      veilLightboxPhoto();
+      return;
+    }
     touchStartX = e.touches[0].clientX;
     touchStartY = e.touches[0].clientY;
   },
@@ -825,6 +903,9 @@ els.lightbox.addEventListener(
 els.lightbox.addEventListener(
   'touchend',
   (e) => {
+    if (isTouchDevice() && e.touches.length === 0) {
+      veilLightboxPhoto();
+    }
     if (state.lightboxIndex < 0 || e.changedTouches.length !== 1) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;

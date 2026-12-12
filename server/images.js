@@ -13,15 +13,15 @@ function escapeXml(str) {
 }
 
 function buildWatermarkSvg(width, height, text) {
-  const safeText = escapeXml(text || 'PRUEBA · USO EXCLUSIVO');
-  const fontSize = Math.max(16, Math.round(Math.min(width, height) * 0.038));
-  const stepX = Math.max(220, Math.round(fontSize * 11));
-  const stepY = Math.max(150, Math.round(fontSize * 6.5));
+  const safeText = escapeXml(text || 'EL ÁLBUM MÁGICO · NO COMPRADA');
+  const fontSize = Math.max(17, Math.round(Math.min(width, height) * 0.042));
+  const stepX = Math.max(200, Math.round(fontSize * 9.5));
+  const stepY = Math.max(115, Math.round(fontSize * 4.8));
 
   let labels = '';
   for (let y = -height * 0.2; y < height * 1.4; y += stepY) {
     for (let x = -width * 0.2; x < width * 1.4; x += stepX) {
-      labels += `<text x="${x}" y="${y}" transform="rotate(-28 ${x} ${y})" font-family="Georgia, serif" font-size="${fontSize}" letter-spacing="3" fill="rgba(255,255,255,0.20)" stroke="rgba(0,0,0,0.16)" stroke-width="0.6">${safeText}</text>`;
+      labels += `<text x="${x}" y="${y}" transform="rotate(-28 ${x} ${y})" font-family="Georgia, serif" font-weight="600" font-size="${fontSize}" letter-spacing="3" fill="rgba(255,255,255,0.26)" stroke="rgba(0,0,0,0.24)" stroke-width="0.8">${safeText}</text>`;
     }
   }
 

@@ -483,9 +483,19 @@
           </svg>
         </button>
 
-        <div class="lightbox-canvas-wrap">
+        <div id="lightbox-canvas-wrap" class="lightbox-canvas-wrap">
           <canvas id="lightbox-canvas" class="lightbox-canvas protected-canvas"></canvas>
           <div class="photo-shield" aria-hidden="true"></div>
+          <div id="lightbox-hold-veil" class="lightbox-hold-veil hidden" aria-hidden="true">
+            <div class="hold-veil-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <circle cx="12" cy="11" r="2.5" />
+              </svg>
+            </div>
+            <p class="hold-veil-title">Foto protegida contra capturas</p>
+            <p class="hold-veil-sub">Mantén presionado con 1 dedo aquí para ver la fotografía</p>
+          </div>
         </div>
 
         <button id="lightbox-next-btn" type="button" class="lightbox-nav next" aria-label="Foto siguiente">

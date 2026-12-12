@@ -1641,3 +1641,65 @@ body.is-blackout .lightbox-stage {
     font-size: 0.86rem;
   }
 }
+
+/* ==========================================
+   Mobile Hold-to-Reveal Anti-Screenshot Veil
+   ========================================== */
+.lightbox-canvas-wrap.is-veiled .lightbox-canvas {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.lightbox-hold-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: var(--radius-sm);
+  background: #000000;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 20px;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  min-width: min(300px, calc(100vw - 44px));
+  min-height: 260px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.lightbox-canvas-wrap:not(.is-veiled) .lightbox-hold-veil {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hold-veil-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: grid;
+  place-items: center;
+  color: #ffe066;
+}
+
+.hold-veil-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.hold-veil-sub {
+  margin: 0;
+  max-width: 240px;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.4;
+}
