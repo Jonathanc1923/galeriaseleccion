@@ -27,40 +27,46 @@ function calculateClientPricing(count) {
   if (n >= 18) {
     discountPercent = 30;
     includesPrintAndDigital = true;
-    benefitLabel = 'Incluye fotos impresas y digitales · 30% de descuento';
-  } else if (n >= 12) {
+    benefitLabel = 'Incluye fotos impresas y digitales · 30% de descuento (S/ 17.50 c/u)';
+  } else if (n >= 10) {
     discountPercent = 20;
     includesPrintAndDigital = true;
-    benefitLabel = 'Incluye fotos impresas y digitales · 20% de descuento';
+    benefitLabel = 'Incluye fotos impresas y digitales · 20% de descuento (S/ 20.00 c/u)';
   } else if (n >= 7) {
     discountPercent = 10;
     includesPrintAndDigital = true;
-    benefitLabel = 'Incluye fotos impresas y digitales · 10% de descuento';
+    benefitLabel = 'Incluye fotos impresas y digitales · 10% de descuento (S/ 22.50 c/u)';
   }
 
   const discountAmount = Math.round(subtotal * discountPercent) / 100;
   const total = Math.round((subtotal - discountAmount) * 100) / 100;
+  const effectiveUnitPrice = n > 0 ? Math.round((total / n) * 100) / 100 : PRICE_PER_PHOTO;
 
   let upsellMessage = '';
   let dockUpsell = '';
   if (n === 0) {
-    upsellMessage = '✨ ¡Elige 7 o más fotos y obtén 10% de descuento + fotos impresas y digitales!';
-    dockUpsell = '✨ Elige 7+ para 10% OFF + impresas y digitales';
+    upsellMessage = '✨ ¡Elige 7+ fotos desde S/ 157.50 (10% OFF) o 10+ fotos desde S/ 200 (20% OFF) + impresas y digitales!';
+    dockUpsell = '✨ 7+ fotos: S/ 22.50 c/u · 10+ fotos: S/ 20 c/u';
   } else if (n < 7) {
     const rem = 7 - n;
-    upsellMessage = `✨ ¡Vas genial! Te falta${rem === 1 ? '' : 'n'} solo ${rem} foto${rem === 1 ? '' : 's'} para ganar 10% OFF + fotos impresas y digitales`;
-    dockUpsell = `✨ ¡Suma ${rem} más para 10% OFF + impresas y digitales!`;
-  } else if (n < 12) {
-    const rem = 12 - n;
-    upsellMessage = `🎉 ¡10% OFF + impresas y digitales desbloqueado! Suma ${rem} foto${rem === 1 ? '' : 's'} más para subir al 20% OFF`;
-    dockUpsell = `🎉 ¡10% OFF activo! +${rem} foto${rem === 1 ? '' : 's'} para 20% OFF`;
+    upsellMessage = `✨ ¡Te falta${rem === 1 ? '' : 'n'} ${rem} foto${rem === 1 ? '' : 's'} para pagar S/ 22.50 c/u (10% OFF) + impresas y digitales!`;
+    dockUpsell = `✨ +${rem} foto${rem === 1 ? '' : 's'} → S/ 22.50 c/u (10% OFF + impresas)`;
+  } else if (n < 10) {
+    const rem = 10 - n;
+    if (n === 9) {
+      upsellMessage = '🔥 ¡Agrega solo 1 foto más y lleva 10 fotos por S/ 200.00 en total (MENOS que 9 fotos!) con 20% OFF';
+      dockUpsell = '🔥 ¡+1 foto y pagas S/ 200 en total (20% OFF)!';
+    } else {
+      upsellMessage = `🎉 ¡10% OFF activo (S/ 22.50 c/u)! Suma ${rem} foto${rem === 1 ? '' : 's'} más para bajar a S/ 20.00 c/u (20% OFF)`;
+      dockUpsell = `🎉 ¡10% OFF! +${rem} foto${rem === 1 ? '' : 's'} → S/ 20 c/u (20% OFF)`;
+    }
   } else if (n < 18) {
     const rem = 18 - n;
-    upsellMessage = `🔥 ¡20% OFF + impresas y digitales activo! Suma ${rem} foto${rem === 1 ? '' : 's'} más para alcanzar el 30% OFF`;
-    dockUpsell = `🔥 ¡20% OFF activo! +${rem} foto${rem === 1 ? '' : 's'} para 30% OFF`;
+    upsellMessage = `🔥 ¡20% OFF activo (S/ 20.00 c/u)! Suma ${rem} foto${rem === 1 ? '' : 's'} más para bajar a S/ 17.50 c/u (30% OFF)`;
+    dockUpsell = `🔥 ¡20% OFF! +${rem} foto${rem === 1 ? '' : 's'} → S/ 17.50 c/u (30% OFF)`;
   } else {
-    upsellMessage = '🏆 ¡Máximo nivel desbloqueado! Disfrutas 30% de descuento + fotos impresas y digitales';
-    dockUpsell = '🏆 ¡30% OFF + impresas y digitales desbloqueado!';
+    upsellMessage = '🏆 ¡Máximo beneficio! Pagas solo S/ 17.50 por foto (30% OFF) + fotos impresas y digitales';
+    dockUpsell = `🏆 ¡30% OFF activo! Ahorras ${formatSoles(discountAmount)}`;
   }
 
   const progressPercent = Math.min(100, Math.round((n / 18) * 100));
@@ -68,6 +74,7 @@ function calculateClientPricing(count) {
   return {
     count: n,
     unitPrice: PRICE_PER_PHOTO,
+    effectiveUnitPrice,
     subtotal,
     discountPercent,
     discountAmount,
@@ -81,12 +88,13 @@ function calculateClientPricing(count) {
 }
 
 function buildBreakdownHtml(pricing) {
+  const effPrice = pricing.effectiveUnitPrice || pricing.unitPrice;
   const rows = [
     `<div class="summary-line"><span>Fotos seleccionadas (${pricing.count} × ${formatSoles(pricing.unitPrice)})</span><strong>${formatSoles(pricing.subtotal)}</strong></div>`,
   ];
   if (pricing.discountPercent > 0) {
     rows.push(
-      `<div class="summary-line summary-discount"><span>Descuento aplicado (${pricing.discountPercent}% OFF)</span><span>- ${formatSoles(pricing.discountAmount)}</span></div>`
+      `<div class="summary-line summary-discount"><span>Descuento (${pricing.discountPercent}% OFF · ${formatSoles(effPrice)} c/u)</span><span>- ${formatSoles(pricing.discountAmount)}</span></div>`
     );
   }
   rows.push(
@@ -146,7 +154,7 @@ const els = {
   galleryDescription: document.getElementById('gallery-description'),
   promoMotivation: document.getElementById('promo-motivation'),
   tier7: document.getElementById('tier-7'),
-  tier12: document.getElementById('tier-12'),
+  tier10: document.getElementById('tier-10'),
   tier18: document.getElementById('tier-18'),
   promoProgressFill: document.getElementById('promo-progress-fill'),
   filterAllBtn: document.getElementById('filter-all-btn'),
@@ -299,7 +307,7 @@ function updateSelectionCounters() {
   // Update Promo Banner
   els.promoMotivation.textContent = pricing.upsellMessage;
   els.tier7.classList.toggle('unlocked', selected >= 7);
-  els.tier12.classList.toggle('unlocked', selected >= 12);
+  els.tier10.classList.toggle('unlocked', selected >= 10);
   els.tier18.classList.toggle('unlocked', selected >= 18);
   els.promoProgressFill.style.width = `${pricing.progressPercent}%`;
 
@@ -308,7 +316,7 @@ function updateSelectionCounters() {
   if (pricing.discountPercent > 0) {
     els.dockOldPrice.textContent = formatSoles(pricing.subtotal);
     els.dockOldPrice.classList.remove('hidden');
-    els.dockDiscountChip.textContent = `-${pricing.discountPercent}% OFF · Impresas + Digitales`;
+    els.dockDiscountChip.textContent = `-${pricing.discountPercent}% OFF · Ahorras ${formatSoles(pricing.discountAmount)}`;
     els.dockDiscountChip.classList.remove('hidden');
   } else {
     els.dockOldPrice.classList.add('hidden');
@@ -316,7 +324,9 @@ function updateSelectionCounters() {
   }
 
   const maxSuffix = g.maxSelections > 0 ? ` de ${g.maxSelections} máx.` : '';
-  els.dockCountMain.textContent = `${selected} foto${selected === 1 ? '' : 's'}${maxSuffix} · S/ 25 c/u`;
+  const unitDisplay = formatSoles(pricing.effectiveUnitPrice);
+  const formatSuffix = pricing.includesPrintAndDigital ? ' · Impresas + Digitales' : '';
+  els.dockCountMain.textContent = `${selected} foto${selected === 1 ? '' : 's'}${maxSuffix} · ${unitDisplay} c/u${formatSuffix}`;
   els.dockUpsell.textContent = pricing.dockUpsell;
 
   els.openConfirmBtn.disabled = selected === 0;
@@ -492,11 +502,11 @@ async function togglePhotoSelection(photoId) {
 
     if (photo.selected) {
       if (prevCount < 7 && data.selectedCount >= 7) {
-        showToast('🎉 ¡Genial! Desbloqueaste 10% de descuento + fotos impresas y digitales.', 'success');
-      } else if (prevCount < 12 && data.selectedCount >= 12) {
-        showToast('🔥 ¡Increíble! Subiste al 20% de descuento + fotos impresas y digitales.', 'success');
+        showToast('🎉 ¡Genial! Desbloqueaste 10% OFF (S/ 22.50 c/u) + fotos impresas y digitales.', 'success');
+      } else if (prevCount < 10 && data.selectedCount >= 10) {
+        showToast('🔥 ¡Increíble! Subiste al 20% OFF (S/ 20.00 c/u) + fotos impresas y digitales.', 'success');
       } else if (prevCount < 18 && data.selectedCount >= 18) {
-        showToast('🏆 ¡Nivel máximo! Alcanzaste 30% de descuento + fotos impresas y digitales.', 'success');
+        showToast('🏆 ¡Nivel máximo! Alcanzaste 30% OFF (S/ 17.50 c/u) + fotos impresas y digitales.', 'success');
       }
     }
 

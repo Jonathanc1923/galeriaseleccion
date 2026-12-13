@@ -986,37 +986,49 @@ body.is-blackout .lightbox-stage {
   }
 
   .promo-tier {
-    flex-direction: column;
-    align-items: center;
+    padding: 6px 5px;
+    gap: 2px;
     text-align: center;
-    padding: 6px 4px;
-    gap: 4px;
+  }
+
+  .promo-tier-head {
+    flex-direction: column;
+    gap: 2px;
   }
 
   .promo-tier-qty {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+  }
+
+  .promo-tier-price {
+    justify-content: center;
+    font-size: 0.86rem;
+  }
+
+  .promo-tier-example {
+    font-size: 0.64rem;
+    line-height: 1.25;
   }
 
   .promo-tier-perk {
-    font-size: 0.64rem;
+    font-size: 0.62rem;
   }
 
   .promo-tier-badge {
-    font-size: 0.66rem;
-    padding: 2px 6px;
+    font-size: 0.64rem;
+    padding: 1px 6px;
   }
 }
 
 .promo-tier {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--bg);
-  transition: border-color var(--transition), background var(--transition), transform var(--transition);
+  background: var(--surface);
+  transition: border-color var(--transition), background var(--transition), transform var(--transition), box-shadow var(--transition);
 }
 
 .promo-tier.unlocked {
@@ -1024,21 +1036,59 @@ body.is-blackout .lightbox-stage {
   background: var(--success-soft);
 }
 
-.promo-tier-left {
+.promo-tier-head {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .promo-tier-qty {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--ink);
 }
 
-.promo-tier-perk {
-  font-size: 0.74rem;
+.promo-tier-price {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 1.02rem;
+  color: #c92a5b;
+  line-height: 1.15;
+}
+
+.promo-tier-price span {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.promo-tier.unlocked .promo-tier-price {
+  color: #047857;
+}
+
+.promo-tier-example {
+  font-size: 0.75rem;
   color: var(--ink-secondary);
+}
+
+.promo-tier-example strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+.promo-tier-example s {
+  color: var(--ink-muted);
+  margin-left: 3px;
+}
+
+.promo-tier-perk {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #059669;
 }
 
 .promo-tier-badge {
@@ -1450,7 +1500,7 @@ body.is-blackout .lightbox-stage {
   color: #ffffff;
 }
 
-#tier-12 .promo-tier-badge {
+#tier-10 .promo-tier-badge {
   background: linear-gradient(135deg, #ec4899, #f97316);
   color: #ffffff;
 }
