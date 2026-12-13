@@ -388,8 +388,8 @@ function renderGalleryDetail() {
   const maxText = g.maxSelections > 0 ? ` (límite: ${g.maxSelections})` : '';
   els.selSummaryTitle.textContent = `${selectedPhotos.length} de ${g.photos.length} fotografías seleccionadas${maxText}`;
 
-  const pr = g.pricing || { total: 0, discountPercent: 0, includesPrintAndDigital: false };
-  const discText = pr.discountPercent > 0 ? ` (${pr.discountPercent}% OFF · Impresas y digitales)` : '';
+  const pr = g.pricing || { total: 0, discountPercent: 0 };
+  const discText = pr.discountPercent > 0 ? ` (${pr.discountPercent}% OFF · Digitales)` : ' (Digitales)';
   els.selSummaryPricing.textContent = `Total a pagar: S/ ${Number(pr.total || 0).toFixed(2)}${discText}`;
 
   if (g.confirmedAt) {

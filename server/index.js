@@ -87,25 +87,27 @@ function calculatePricing(selectedCount) {
   const count = Math.max(0, Number(selectedCount) || 0);
   const subtotal = count * PRICE_PER_PHOTO;
   let discountPercent = 0;
-  let includesPrintAndDigital = false;
-  let benefitLabel = 'Solo formato seleccionado (tarifa unitaria)';
+  let total = subtotal;
+  let benefitLabel = 'Tarifa unitaria · Fotos digitales (S/ 25.00 c/u)';
 
-  if (count >= 18) {
-    discountPercent = 30;
-    includesPrintAndDigital = true;
-    benefitLabel = 'Fotos impresas + digitales (30% de descuento · S/ 17.50 c/u)';
+  if (count >= 15) {
+    // Pack 15 fotos = S/ 179 (antes S/ 375) => 52.3% OFF exacto (196/375)
+    discountPercent = 52.3;
+    total = Math.round(((count * 179) / 15) * 100) / 100;
+    benefitLabel = 'Pack 15+ fotos digitales · 52.3% de descuento (S/ 11.93 c/u)';
   } else if (count >= 10) {
-    discountPercent = 20;
-    includesPrintAndDigital = true;
-    benefitLabel = 'Fotos impresas + digitales (20% de descuento · S/ 20.00 c/u)';
-  } else if (count >= 7) {
-    discountPercent = 10;
-    includesPrintAndDigital = true;
-    benefitLabel = 'Fotos impresas + digitales (10% de descuento · S/ 22.50 c/u)';
+    // Pack 10 fotos = S/ 150 (antes S/ 250) => 40% OFF exacto
+    discountPercent = 40;
+    total = Math.round(((count * 150) / 10) * 100) / 100;
+    benefitLabel = 'Pack 10+ fotos digitales · 40% de descuento (S/ 15.00 c/u)';
+  } else if (count >= 5) {
+    // Pack 5 fotos = S/ 99 (antes S/ 125) => 20.8% OFF exacto
+    discountPercent = 20.8;
+    total = Math.round(((count * 99) / 5) * 100) / 100;
+    benefitLabel = 'Pack 5+ fotos digitales · 20.8% de descuento (S/ 19.80 c/u)';
   }
 
-  const discountAmount = Math.round(subtotal * discountPercent) / 100;
-  const total = Math.round((subtotal - discountAmount) * 100) / 100;
+  const discountAmount = Math.round((subtotal - total) * 100) / 100;
   const effectiveUnitPrice = count > 0 ? Math.round((total / count) * 100) / 100 : PRICE_PER_PHOTO;
 
   return {
@@ -116,7 +118,6 @@ function calculatePricing(selectedCount) {
     discountPercent,
     discountAmount,
     total,
-    includesPrintAndDigital,
     benefitLabel,
   };
 }
