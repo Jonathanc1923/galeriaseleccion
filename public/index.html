@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f8f5f0" />
     <title>El Álbum Mágico — Galería Privada de Selección</title>
@@ -279,7 +279,7 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
-              <span>Protegida · Sin zoom, descarga ni capturas</span>
+              <span>Miniaturas protegidas · Sin ampliación ni zoom</span>
             </div>
           </div>
 
@@ -333,16 +333,8 @@
               </button>
             </div>
 
-            <div class="view-toggle">
-              <button
-                id="toggle-cols-btn"
-                type="button"
-                class="btn btn-outline btn-sm"
-                aria-pressed="false"
-                aria-label="Cambiar tamaño de vista en móvil"
-              >
-                Vista amplia
-              </button>
+            <div class="tap-hint" role="note">
+              Toca cada miniatura para seleccionarla
             </div>
           </div>
 
@@ -450,88 +442,6 @@
         <button id="welcome-accept-btn" type="button" class="btn btn-primary" style="width:100%;">
           Entendido, ingresar a la galería
         </button>
-      </div>
-    </div>
-
-    <!-- ==========================================
-         NON-ZOOMABLE PREVIEW LIGHTBOX
-         ========================================== -->
-    <div
-      id="lightbox"
-      class="lightbox hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="lightbox-label"
-    >
-      <div class="lightbox-top">
-        <div>
-          <div id="lightbox-label" class="lightbox-meta">Foto 01</div>
-          <div class="lightbox-sub">Vista previa protegida · Sin zoom ni descarga</div>
-        </div>
-        <button id="lightbox-close-btn" type="button" class="lightbox-close" aria-label="Cerrar vista previa">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="lightbox-stage">
-        <button id="lightbox-prev-btn" type="button" class="lightbox-nav prev" aria-label="Foto anterior">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-
-        <div id="lightbox-canvas-wrap" class="lightbox-canvas-wrap">
-          <canvas id="lightbox-canvas" class="lightbox-canvas protected-canvas"></canvas>
-          <div class="photo-shield" aria-hidden="true"></div>
-          <div id="lightbox-hold-veil" class="lightbox-hold-veil hidden" aria-hidden="true">
-            <div class="hold-veil-icon">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <circle cx="12" cy="11" r="2.5" />
-              </svg>
-            </div>
-            <p class="hold-veil-title">Foto protegida contra capturas</p>
-            <p class="hold-veil-sub">Mantén presionado con 1 dedo aquí para ver la fotografía</p>
-          </div>
-        </div>
-
-        <button id="lightbox-next-btn" type="button" class="lightbox-nav next" aria-label="Foto siguiente">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="lightbox-bottom">
-        <div class="lightbox-checkout-bar">
-          <div id="lightbox-upsell-bar" class="lightbox-upsell-bar" role="status">
-            <span id="lightbox-upsell-text">¡Elige 7 o más fotos para 10% OFF + impresas y digitales!</span>
-            <div class="lightbox-progress-track" aria-hidden="true">
-              <div id="lightbox-progress-fill" class="lightbox-progress-fill"></div>
-            </div>
-          </div>
-
-          <div class="lightbox-action-row">
-            <div class="lightbox-price-box" id="lightbox-price-box">
-              <div class="lightbox-price-line">
-                <span class="lightbox-total-price" id="lightbox-total-price">S/ 0.00</span>
-                <span class="lightbox-old-price hidden" id="lightbox-old-price"></span>
-                <span class="lightbox-discount-chip hidden" id="lightbox-discount-chip"></span>
-              </div>
-              <div class="lightbox-count-sub" id="lightbox-count-sub">0 fotos seleccionadas · S/ 25 c/u</div>
-            </div>
-
-            <button id="lightbox-select-btn" type="button" class="btn lightbox-heart-btn" aria-pressed="false">
-              <svg id="lightbox-heart-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-              </svg>
-              <span id="lightbox-select-text">Me encanta</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
 

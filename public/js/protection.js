@@ -187,20 +187,22 @@ function onTouchCancel() {
   );
 }
 
+let lastTapTarget = null;
+
 function onTouchEnd(e) {
   if (!protectionEnabled) return;
   if (isEditableTarget(e.target)) return;
   const target = e.target;
-  const inPhotoArea =
-    target instanceof HTMLElement &&
-    (target.closest('.photo-frame') || target.closest('.lightbox'));
-  if (!inPhotoArea) return;
+  const card = target instanceof HTMLElement ? target.closest('.photo-card') : null;
+  if (!card) return;
 
+  // Prevent rapid double-tap zoom on the exact same thumbnail while allowing fast taps across different photos
   const now = Date.now();
-  if (now - lastTapTime < 300) {
+  if (lastTapTarget === card && now - lastTapTime < 260) {
     e.preventDefault();
   }
   lastTapTime = now;
+  lastTapTarget = card;
 }
 
 function onGesture(e) {

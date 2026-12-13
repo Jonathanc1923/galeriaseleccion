@@ -14,14 +14,14 @@ function escapeXml(str) {
 
 function buildWatermarkSvg(width, height, text) {
   const safeText = escapeXml(text || 'EL ÁLBUM MÁGICO · NO COMPRADA');
-  const fontSize = Math.max(17, Math.round(Math.min(width, height) * 0.042));
-  const stepX = Math.max(200, Math.round(fontSize * 9.5));
-  const stepY = Math.max(115, Math.round(fontSize * 4.8));
+  const fontSize = Math.max(12, Math.round(Math.min(width, height) * 0.055));
+  const stepX = Math.max(140, Math.round(fontSize * 9.2));
+  const stepY = Math.max(76, Math.round(fontSize * 4.4));
 
   let labels = '';
   for (let y = -height * 0.2; y < height * 1.4; y += stepY) {
     for (let x = -width * 0.2; x < width * 1.4; x += stepX) {
-      labels += `<text x="${x}" y="${y}" transform="rotate(-28 ${x} ${y})" font-family="Georgia, serif" font-weight="600" font-size="${fontSize}" letter-spacing="3" fill="rgba(255,255,255,0.26)" stroke="rgba(0,0,0,0.24)" stroke-width="0.8">${safeText}</text>`;
+      labels += `<text x="${x}" y="${y}" transform="rotate(-28 ${x} ${y})" font-family="Georgia, serif" font-weight="600" font-size="${fontSize}" letter-spacing="2" fill="rgba(255,255,255,0.28)" stroke="rgba(0,0,0,0.26)" stroke-width="0.7">${safeText}</text>`;
     }
   }
 
@@ -44,11 +44,11 @@ async function processUploadedPhoto({ buffer, originalName, galleryId, photoId, 
   // Save original untouched for admin reference
   fs.writeFileSync(origPath, buffer);
 
-  // Read oriented dimensions and build proof image (max 960px, stripped EXIF, subtle server-side watermark)
+  // Build strict low-res thumbnail proof only (max 420px, stripped EXIF, server-side watermark)
   const baseImage = sharp(buffer).rotate();
   const proofResized = await baseImage
     .clone()
-    .resize({ width: 960, height: 960, fit: 'inside', withoutEnlargement: true })
+    .resize({ width: 420, height: 420, fit: 'inside', withoutEnlargement: true })
     .toBuffer({ resolveWithObject: true });
 
   const { width, height } = proofResized.info;
@@ -56,7 +56,7 @@ async function processUploadedPhoto({ buffer, originalName, galleryId, photoId, 
 
   await sharp(proofResized.data)
     .composite([{ input: wmSvg, blend: 'over' }])
-    .webp({ quality: 76 })
+    .webp({ quality: 68 })
     .toFile(proofPath);
 
   // Clean admin thumbnail (max 560px)
@@ -84,13 +84,13 @@ async function regenerateGalleryProofs(gallery) {
     const buffer = fs.readFileSync(origPath);
     const proofResized = await sharp(buffer)
       .rotate()
-      .resize({ width: 960, height: 960, fit: 'inside', withoutEnlargement: true })
+      .resize({ width: 420, height: 420, fit: 'inside', withoutEnlargement: true })
       .toBuffer({ resolveWithObject: true });
     const { width, height } = proofResized.info;
     const wmSvg = buildWatermarkSvg(width, height, gallery.watermarkText || gallery.username);
     await sharp(proofResized.data)
       .composite([{ input: wmSvg, blend: 'over' }])
-      .webp({ quality: 76 })
+      .webp({ quality: 68 })
       .toFile(path.join(dir, photo.proofName));
   }
 }

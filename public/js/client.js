@@ -3,8 +3,6 @@ import {
   disableGalleryProtection,
   drawProtectedPhoto,
   clearProtectedCache,
-  isTouchDevice,
-  onSecurityVeil,
 } from './protection.js';
 import {
   createGalleryTimer,
@@ -155,7 +153,6 @@ const els = {
   filterSelectedBtn: document.getElementById('filter-selected-btn'),
   countAll: document.getElementById('count-all'),
   countSelectedTab: document.getElementById('count-selected-tab'),
-  toggleColsBtn: document.getElementById('toggle-cols-btn'),
   emptyFilterState: document.getElementById('empty-filter-state'),
   showAllBtn: document.getElementById('show-all-btn'),
   photoGrid: document.getElementById('photo-grid'),
@@ -172,26 +169,6 @@ const els = {
   welcomeCloseX: document.getElementById('welcome-close-x'),
   welcomeAcceptBtn: document.getElementById('welcome-accept-btn'),
 
-  lightbox: document.getElementById('lightbox'),
-  lightboxLabel: document.getElementById('lightbox-label'),
-  lightboxCanvasWrap: document.getElementById('lightbox-canvas-wrap'),
-  lightboxCanvas: document.getElementById('lightbox-canvas'),
-  lightboxHoldVeil: document.getElementById('lightbox-hold-veil'),
-  lightboxCloseBtn: document.getElementById('lightbox-close-btn'),
-  lightboxPrevBtn: document.getElementById('lightbox-prev-btn'),
-  lightboxNextBtn: document.getElementById('lightbox-next-btn'),
-  lightboxUpsellBar: document.getElementById('lightbox-upsell-bar'),
-  lightboxUpsellText: document.getElementById('lightbox-upsell-text'),
-  lightboxProgressFill: document.getElementById('lightbox-progress-fill'),
-  lightboxPriceBox: document.getElementById('lightbox-price-box'),
-  lightboxTotalPrice: document.getElementById('lightbox-total-price'),
-  lightboxOldPrice: document.getElementById('lightbox-old-price'),
-  lightboxDiscountChip: document.getElementById('lightbox-discount-chip'),
-  lightboxCountSub: document.getElementById('lightbox-count-sub'),
-  lightboxSelectBtn: document.getElementById('lightbox-select-btn'),
-  lightboxHeartIcon: document.getElementById('lightbox-heart-icon'),
-  lightboxSelectText: document.getElementById('lightbox-select-text'),
-
   confirmModal: document.getElementById('confirm-modal'),
   confirmSummaryBox: document.getElementById('confirm-summary-box'),
   confirmForm: document.getElementById('confirm-form'),
@@ -204,13 +181,9 @@ const state = {
   studioName: 'El Álbum Mágico',
   gallery: null,
   filter: 'all',
-  singleCol: false,
   timerHandle: null,
   paymentTimerId: null,
   observer: null,
-  lightboxIndex: -1,
-  lightboxPhotoId: null,
-  visibleList: [],
   pendingToggleIds: new Set(),
   welcomeShownForGalleryId: null,
 };
@@ -234,6 +207,13 @@ function showToast(message, type = 'default') {
   }, 3400);
 }
 
+function triggerPulse(el, className) {
+  if (!el) return;
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
 async function copyText(text, successMsg) {
   try {
     await navigator.clipboard.writeText(text);
@@ -250,7 +230,7 @@ async function copyText(text, successMsg) {
 }
 
 function heartSvg(filled) {
-  return `<svg width="17" height="17" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+  return `<svg width="17" height="17" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
 }
 
 function stopTimers() {
@@ -283,7 +263,6 @@ function closeWelcomeModal() {
 function showLoginView() {
   stopTimers();
   disconnectObserver();
-  closeLightbox();
   closeConfirmModal();
   closeWelcomeModal();
   clearProtectedCache();
@@ -349,7 +328,6 @@ function renderPhotoGrid() {
   if (!g || g.status !== 'active' || g.isLocked) return;
 
   const list = getFilteredPhotos();
-  state.visibleList = list;
   els.photoGrid.innerHTML = '';
 
   if (list.length === 0) {
@@ -386,7 +364,7 @@ function renderPhotoGrid() {
     { rootMargin: '260px 0px' }
   );
 
-  list.forEach((photo, idx) => {
+  list.forEach((photo) => {
     const card = document.createElement('article');
     card.className = `photo-card${photo.selected ? ' is-selected' : ''}`;
     card.setAttribute('role', 'listitem');
@@ -394,9 +372,6 @@ function renderPhotoGrid() {
 
     const frame = document.createElement('div');
     frame.className = 'photo-frame';
-    frame.setAttribute('tabindex', '0');
-    frame.setAttribute('role', 'button');
-    frame.setAttribute('aria-label', `Ver vista previa de ${photo.label}`);
 
     const skeleton = document.createElement('div');
     skeleton.className = 'photo-skeleton';
@@ -409,30 +384,9 @@ function renderPhotoGrid() {
     shield.className = 'photo-shield';
     shield.setAttribute('aria-hidden', 'true');
 
-    frame.append(skeleton, canvas, shield);
-
-    if (photo.selected) {
-      const tag = document.createElement('span');
-      tag.className = 'photo-selected-tag';
-      tag.textContent = 'Elegida';
-      frame.appendChild(tag);
-    }
-
-    const openPreview = () => openLightbox(idx);
-    frame.addEventListener('click', openPreview);
-    frame.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openPreview();
-      }
-    });
-
-    const footer = document.createElement('div');
-    footer.className = 'photo-card-footer';
-
-    const label = document.createElement('span');
-    label.className = 'photo-label';
-    label.textContent = photo.label;
+    const numPill = document.createElement('span');
+    numPill.className = 'photo-num-pill';
+    numPill.textContent = `#${String(photo.index).padStart(2, '0')}`;
 
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -442,14 +396,27 @@ function renderPhotoGrid() {
       'aria-label',
       photo.selected ? `Quitar ${photo.label} de seleccionadas` : `Seleccionar ${photo.label}`
     );
-    btn.innerHTML = `${heartSvg(photo.selected)}<span class="select-heart-text">${photo.selected ? 'Elegida' : 'Elegir'}</span>`;
+    btn.innerHTML = heartSvg(photo.selected);
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       togglePhotoSelection(photo.id);
     });
 
-    footer.append(label, btn);
-    card.append(frame, footer);
+    frame.append(skeleton, canvas, shield, numPill, btn);
+
+    if (photo.selected) {
+      const tag = document.createElement('span');
+      tag.className = 'photo-selected-tag';
+      tag.textContent = 'Elegida';
+      frame.appendChild(tag);
+    }
+
+    // Tapping anywhere on the thumbnail selects/deselects (NEVER opens a larger view)
+    card.addEventListener('click', () => {
+      togglePhotoSelection(photo.id);
+    });
+
+    card.appendChild(frame);
     fragment.appendChild(card);
     state.observer.observe(card);
   });
@@ -457,7 +424,7 @@ function renderPhotoGrid() {
   els.photoGrid.appendChild(fragment);
 }
 
-function syncCardSelectionUi(photo) {
+function syncCardSelectionUi(photo, animate = false) {
   const card = els.photoGrid.querySelector(`[data-photo-id="${photo.id}"]`);
   if (!card) return;
 
@@ -480,7 +447,10 @@ function syncCardSelectionUi(photo) {
       'aria-label',
       photo.selected ? `Quitar ${photo.label} de seleccionadas` : `Seleccionar ${photo.label}`
     );
-    btn.innerHTML = `${heartSvg(photo.selected)}<span class="select-heart-text">${photo.selected ? 'Elegida' : 'Elegir'}</span>`;
+    btn.innerHTML = heartSvg(photo.selected);
+    if (animate && photo.selected) {
+      triggerPulse(btn, 'animate-heart');
+    }
   }
 }
 
@@ -514,21 +484,19 @@ async function togglePhotoSelection(photoId) {
     if (state.filter === 'selected' && !photo.selected) {
       renderPhotoGrid();
     } else {
-      syncCardSelectionUi(photo);
+      syncCardSelectionUi(photo, true);
     }
 
     updateSelectionCounters();
     triggerPulse(els.dockTotalPrice, 'animate-pop');
-    updateLightboxSelectionButton(true);
 
-    // Celebrate tier unlocks!
     if (photo.selected) {
       if (prevCount < 7 && data.selectedCount >= 7) {
-        showToast('¡Genial! Desbloqueaste 10% de descuento + fotos impresas y digitales.', 'success');
+        showToast('🎉 ¡Genial! Desbloqueaste 10% de descuento + fotos impresas y digitales.', 'success');
       } else if (prevCount < 12 && data.selectedCount >= 12) {
-        showToast('¡Increíble! Subiste al 20% de descuento + fotos impresas y digitales.', 'success');
+        showToast('🔥 ¡Increíble! Subiste al 20% de descuento + fotos impresas y digitales.', 'success');
       } else if (prevCount < 18 && data.selectedCount >= 18) {
-        showToast('¡Nivel máximo! Alcanzaste 30% de descuento + fotos impresas y digitales.', 'success');
+        showToast('🏆 ¡Nivel máximo! Alcanzaste 30% de descuento + fotos impresas y digitales.', 'success');
       }
     }
 
@@ -547,7 +515,6 @@ async function togglePhotoSelection(photoId) {
 function renderLockedPaymentView(gallery) {
   disableGalleryProtection();
   clearProtectedCache();
-  closeLightbox();
   closeConfirmModal();
   closeWelcomeModal();
   els.photoGrid.innerHTML = '';
@@ -590,7 +557,6 @@ function renderLockedPaymentView(gallery) {
   els.yapeHolderDisplay.textContent = payInfo.holderName;
   els.yapeAmountDisplay.textContent = formatSoles(pricing.total);
 
-  // Persistent server-synced 30-minute payment timer
   const offset = computeClockOffset(gallery.serverNow);
   const deadlineMs = new Date(gallery.paymentDeadlineAt || gallery.confirmedAt).getTime();
 
@@ -646,7 +612,7 @@ function renderGalleryView(gallery) {
   els.galleryStudioLabel.textContent = state.studioName;
   els.galleryTitle.textContent = gallery.title;
   els.galleryDescription.textContent =
-    gallery.description || 'Elige tus fotografías favoritas. A partir de 7 fotos accedes a descuentos e impresas + digitales.';
+    gallery.description || 'Toca cada miniatura para seleccionarla. A partir de 7 fotos accedes a descuentos e impresas + digitales.';
 
   els.scheduledState.classList.add('hidden');
   els.expiredState.classList.add('hidden');
@@ -654,7 +620,6 @@ function renderGalleryView(gallery) {
   els.activeState.classList.add('hidden');
   els.selectionDock.classList.add('hidden');
 
-  // If the client already submitted their selection, show the locked purchase summary + 30-min payment countdown!
   if (gallery.isLocked) {
     renderLockedPaymentView(gallery);
     return;
@@ -668,7 +633,6 @@ function renderGalleryView(gallery) {
   } else if (gallery.status === 'expired') {
     disableGalleryProtection();
     clearProtectedCache();
-    closeLightbox();
     closeConfirmModal();
     closeWelcomeModal();
     els.photoGrid.innerHTML = '';
@@ -685,7 +649,6 @@ function renderGalleryView(gallery) {
     updateSelectionCounters();
     renderPhotoGrid();
 
-    // Show mandatory welcome/legal modal once per entry into the gallery
     if (state.welcomeShownForGalleryId !== gallery.id) {
       state.welcomeShownForGalleryId = gallery.id;
       openWelcomeModal();
@@ -732,208 +695,12 @@ function renderGalleryView(gallery) {
   });
 }
 
-function triggerPulse(el, className) {
-  if (!el) return;
-  el.classList.remove(className);
-  void el.offsetWidth;
-  el.classList.add(className);
-}
-
-// ==========================================
-// Non-Zoomable Lightbox
-// ==========================================
-function updateLightboxSelectionButton(animate = false) {
-  if (!state.lightboxPhotoId || !state.gallery) return;
-  const photo = state.gallery.photos.find((p) => p.id === state.lightboxPhotoId);
-  if (!photo) return;
-
-  const selectedCount = state.gallery.photos.filter((p) => p.selected).length;
-  const pricing = calculateClientPricing(selectedCount);
-
-  // Heart button state
-  els.lightboxSelectBtn.setAttribute('aria-pressed', String(photo.selected));
-  els.lightboxSelectText.textContent = photo.selected ? 'Elegida' : 'Me encanta';
-  if (els.lightboxHeartIcon) {
-    els.lightboxHeartIcon.setAttribute('fill', photo.selected ? 'currentColor' : 'none');
-  }
-
-  // Live total price & discount inside the open photo view
-  els.lightboxTotalPrice.textContent = formatSoles(pricing.total);
-  if (pricing.discountPercent > 0) {
-    els.lightboxOldPrice.textContent = formatSoles(pricing.subtotal);
-    els.lightboxOldPrice.classList.remove('hidden');
-    els.lightboxDiscountChip.textContent = `-${pricing.discountPercent}% OFF`;
-    els.lightboxDiscountChip.classList.remove('hidden');
-  } else {
-    els.lightboxOldPrice.classList.add('hidden');
-    els.lightboxDiscountChip.classList.add('hidden');
-  }
-
-  const perkSuffix = pricing.includesPrintAndDigital ? ' · Impresas + Digitales' : ' · S/ 25 c/u';
-  els.lightboxCountSub.textContent = `${selectedCount} foto${selectedCount === 1 ? '' : 's'} seleccionada${selectedCount === 1 ? '' : 's'}${perkSuffix}`;
-
-  // Cheerful upsell bar & progress inside the open photo view
-  els.lightboxUpsellText.textContent = pricing.upsellMessage;
-  els.lightboxProgressFill.style.width = `${pricing.progressPercent}%`;
-  els.lightboxUpsellBar.classList.toggle('tier-unlocked', selectedCount >= 7 && selectedCount < 18);
-  els.lightboxUpsellBar.classList.toggle('tier-max', selectedCount >= 18);
-
-  if (animate) {
-    triggerPulse(els.lightboxPriceBox, 'animate-pop');
-    if (photo.selected) {
-      triggerPulse(els.lightboxHeartIcon, 'animate-heart');
-    }
-  }
-}
-
-function veilLightboxPhoto() {
-  if (!isTouchDevice() || !els.lightboxCanvasWrap || !els.lightboxHoldVeil) return;
-  els.lightboxCanvasWrap.classList.add('is-veiled');
-  els.lightboxHoldVeil.classList.remove('hidden');
-}
-
-function unveilLightboxPhoto() {
-  if (!els.lightboxCanvasWrap) return;
-  els.lightboxCanvasWrap.classList.remove('is-veiled');
-}
-
-onSecurityVeil(() => {
-  veilLightboxPhoto();
-});
-
-async function openLightbox(index) {
-  if (!state.gallery || state.gallery.status !== 'active' || state.gallery.isLocked) return;
-  if (index < 0 || index >= state.visibleList.length) return;
-
-  state.lightboxIndex = index;
-  const photo = state.visibleList[index];
-  state.lightboxPhotoId = photo.id;
-  els.lightbox.classList.remove('hidden');
-  els.lightboxLabel.textContent = `${photo.label} · ${index + 1} de ${state.visibleList.length}`;
-  els.lightboxPrevBtn.disabled = index === 0;
-  els.lightboxNextBtn.disabled = index === state.visibleList.length - 1;
-  updateLightboxSelectionButton();
-
-  // On mobile/touch devices, keep the enlarged photo veiled in pure black until held with 1 finger
-  if (isTouchDevice()) {
-    veilLightboxPhoto();
-  } else if (els.lightboxCanvasWrap && els.lightboxHoldVeil) {
-    els.lightboxCanvasWrap.classList.remove('is-veiled');
-    els.lightboxHoldVeil.classList.add('hidden');
-  }
-
-  const trackingCode = `${state.gallery.username.slice(0, 8).toUpperCase()}-${photo.id.slice(-4).toUpperCase()}`;
-  try {
-    await drawProtectedPhoto(
-      els.lightboxCanvas,
-      `/api/client/photos/${photo.id}/proof`,
-      state.gallery.watermarkText || state.gallery.username,
-      trackingCode
-    );
-  } catch {
-    showToast('No se pudo cargar la vista previa.', 'error');
-  }
-}
-
-function closeLightbox() {
-  state.lightboxIndex = -1;
-  state.lightboxPhotoId = null;
-  els.lightbox.classList.add('hidden');
-  if (els.lightboxCanvasWrap) {
-    els.lightboxCanvasWrap.classList.remove('is-veiled');
-  }
-  const ctx = els.lightboxCanvas?.getContext('2d');
-  if (ctx) {
-    ctx.clearRect(0, 0, els.lightboxCanvas.width, els.lightboxCanvas.height);
-  }
-}
-
-// Mobile Hold-to-Reveal + Swipe Left/Right inside Lightbox
-let touchStartX = 0;
-let touchStartY = 0;
-
-if (els.lightboxCanvasWrap) {
-  els.lightboxCanvasWrap.addEventListener(
-    'touchstart',
-    (e) => {
-      if (!isTouchDevice() || state.lightboxIndex < 0) return;
-      if (e.touches.length === 1) {
-        unveilLightboxPhoto();
-      } else {
-        veilLightboxPhoto();
-      }
-    },
-    { passive: true }
-  );
-
-  els.lightboxCanvasWrap.addEventListener(
-    'touchend',
-    (e) => {
-      if (!isTouchDevice()) return;
-      if (e.touches.length === 0) {
-        veilLightboxPhoto();
-      }
-    },
-    { passive: true }
-  );
-
-  els.lightboxCanvasWrap.addEventListener(
-    'touchcancel',
-    () => {
-      if (!isTouchDevice()) return;
-      veilLightboxPhoto();
-    },
-    { passive: true }
-  );
-}
-
-els.lightbox.addEventListener(
-  'touchstart',
-  (e) => {
-    if (e.touches.length !== 1) {
-      veilLightboxPhoto();
-      return;
-    }
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-  },
-  { passive: true }
-);
-
-els.lightbox.addEventListener(
-  'touchend',
-  (e) => {
-    if (isTouchDevice() && e.touches.length === 0) {
-      veilLightboxPhoto();
-    }
-    if (state.lightboxIndex < 0 || e.changedTouches.length !== 1) return;
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0 && state.lightboxIndex < state.visibleList.length - 1) {
-        openLightbox(state.lightboxIndex + 1);
-      } else if (dx > 0 && state.lightboxIndex > 0) {
-        openLightbox(state.lightboxIndex - 1);
-      }
-    }
-  },
-  { passive: true }
-);
-
 document.addEventListener('keydown', (e) => {
   if (!els.welcomeModal.classList.contains('hidden') && e.key === 'Escape') {
     closeWelcomeModal();
     return;
   }
-  if (state.lightboxIndex >= 0) {
-    if (e.key === 'Escape') {
-      closeLightbox();
-    } else if (e.key === 'ArrowRight' && state.lightboxIndex < state.visibleList.length - 1) {
-      openLightbox(state.lightboxIndex + 1);
-    } else if (e.key === 'ArrowLeft' && state.lightboxIndex > 0) {
-      openLightbox(state.lightboxIndex - 1);
-    }
-  } else if (!els.confirmModal.classList.contains('hidden') && e.key === 'Escape') {
+  if (!els.confirmModal.classList.contains('hidden') && e.key === 'Escape') {
     closeConfirmModal();
   }
 });
@@ -1065,25 +832,6 @@ els.showAllBtn.addEventListener('click', () => {
   els.filterAllBtn.setAttribute('aria-pressed', 'true');
   els.filterSelectedBtn.setAttribute('aria-pressed', 'false');
   renderPhotoGrid();
-});
-
-els.toggleColsBtn.addEventListener('click', () => {
-  state.singleCol = !state.singleCol;
-  els.photoGrid.classList.toggle('cols-1', state.singleCol);
-  els.toggleColsBtn.setAttribute('aria-pressed', String(state.singleCol));
-  els.toggleColsBtn.textContent = state.singleCol ? 'Vista en cuadrícula' : 'Vista amplia';
-});
-
-els.lightboxCloseBtn.addEventListener('click', closeLightbox);
-els.lightboxPrevBtn.addEventListener('click', () => {
-  if (state.lightboxIndex > 0) openLightbox(state.lightboxIndex - 1);
-});
-els.lightboxNextBtn.addEventListener('click', () => {
-  if (state.lightboxIndex < state.visibleList.length - 1) openLightbox(state.lightboxIndex + 1);
-});
-els.lightboxSelectBtn.addEventListener('click', () => {
-  if (!state.lightboxPhotoId) return;
-  togglePhotoSelection(state.lightboxPhotoId);
 });
 
 els.openConfirmBtn.addEventListener('click', openConfirmModal);
